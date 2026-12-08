@@ -1,0 +1,4 @@
+src/api/generated/
+dist/
+playwright-report/
+test-results/

@@ -1,0 +1,4 @@
+[
+  {"email":"maya@example.com","display_name":"Maya","password":"DemoOnly!2026","with_profile":true},
+  {"email":"noah@example.com","display_name":"Noah","password":"DemoOnly!2026","with_profile":false}
+]

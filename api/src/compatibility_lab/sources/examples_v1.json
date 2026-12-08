@@ -1,0 +1,5 @@
+[
+  {"id":"weekend-balance","version":"examples-v1","kind":"simulated_comment","title":"A weekend with balance","body":"I like a morning hike with friends, but I also need a quiet evening on my own.","survey_question":null},
+  {"id":"quote-context","version":"examples-v1","kind":"simulated_comment","title":"A quote is not my belief","body":"Someone wrote 'partners must do everything together'. I disagree: personal space matters to me.","survey_question":null},
+  {"id":"conflict-survey","version":"examples-v1","kind":"survey","title":"Working through a disagreement","body":"I prefer a short pause, then a calm conversation. I want both people to have time to explain.","survey_question":"How would you like to handle disagreements in a relationship?"}
+]

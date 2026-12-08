@@ -1,0 +1,23 @@
+{
+  "name": "dating-poc",
+  "private": true,
+  "packageManager": "pnpm@11.1.3",
+  "engines": {
+    "node": ">=24.19.0 <25"
+  },
+  "scripts": {
+    "dev:api": "uv --directory api run --locked uvicorn compatibility_lab.main:create_app --factory --reload --host 127.0.0.1 --port 8000",
+    "dev:web": "pnpm --filter @dating-poc/web dev",
+    "db:up": "docker compose -f infra/compose.yaml up -d --wait db",
+    "db:test:up": "docker compose -f infra/compose.yaml --profile test up -d --wait db-test",
+    "db:migrate": "uv --directory api run --locked alembic upgrade head",
+    "check:api": "uv --directory api run --locked ruff check . && uv --directory api run --locked ruff format --check . && uv --directory api run --locked mypy src && uv --directory api run --locked pytest tests/unit",
+    "test:integration": "uv --directory api run --locked pytest tests/integration",
+    "contracts:generate": "uv --directory api run --locked python -m compatibility_lab.export_openapi && pnpm --filter @dating-poc/web contracts:generate",
+    "contracts:check": "uv --directory api run --locked python -m compatibility_lab.export_openapi --check && pnpm --filter @dating-poc/web contracts:check",
+    "check": "pnpm check:api && pnpm --filter @dating-poc/web check && pnpm contracts:check",
+    "build": "uv --directory api build && pnpm --filter @dating-poc/web build",
+    "test:e2e": "node scripts/test-e2e.mjs",
+    "db:seed": "uv --directory api run --locked python -m compatibility_lab.seed --demo"
+  }
+}

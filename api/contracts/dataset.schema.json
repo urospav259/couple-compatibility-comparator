@@ -1,0 +1,731 @@
+{
+  "$defs": {
+    "AnswersRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "answers": {
+          "items": {
+            "$ref": "#/$defs/ExportAnswer"
+          },
+          "title": "Answers",
+          "type": "array"
+        },
+        "current_revision": {
+          "minimum": 1,
+          "title": "Current Revision",
+          "type": "integer"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "type": {
+          "const": "answers",
+          "title": "Type",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "version",
+        "revision",
+        "current_revision",
+        "answers"
+      ],
+      "title": "AnswersRecord",
+      "type": "object"
+    },
+    "ComparisonRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "answers_revision": {
+          "minimum": 0,
+          "title": "Answers Revision",
+          "type": "integer"
+        },
+        "candidate_id": {
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "candidate_revision": {
+          "minimum": 1,
+          "title": "Candidate Revision",
+          "type": "integer"
+        },
+        "directions": {
+          "items": {
+            "$ref": "#/$defs/ExportDirection"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Directions",
+          "type": "array"
+        },
+        "profile_revision": {
+          "minimum": 1,
+          "title": "Profile Revision",
+          "type": "integer"
+        },
+        "questionnaire_checksum": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Questionnaire Checksum",
+          "type": "string"
+        },
+        "questionnaire_version": {
+          "title": "Questionnaire Version",
+          "type": "string"
+        },
+        "ref": {
+          "pattern": "^comparison-[1-9][0-9]*$",
+          "title": "Ref",
+          "type": "string"
+        },
+        "rule_version": {
+          "title": "Rule Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "comparison",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "ref",
+        "rule_version",
+        "questionnaire_version",
+        "questionnaire_checksum",
+        "profile_revision",
+        "answers_revision",
+        "candidate_id",
+        "candidate_revision",
+        "directions"
+      ],
+      "title": "ComparisonRecord",
+      "type": "object"
+    },
+    "Definition": {
+      "additionalProperties": false,
+      "properties": {
+        "introduction": {
+          "maxLength": 600,
+          "title": "Introduction",
+          "type": "string"
+        },
+        "questions": {
+          "items": {
+            "$ref": "#/$defs/Question"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Questions",
+          "type": "array"
+        },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/Section"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Sections",
+          "type": "array"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^[a-z][a-z0-9-]{0,63}$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "title",
+        "introduction",
+        "sections",
+        "questions"
+      ],
+      "title": "Definition",
+      "type": "object"
+    },
+    "ExportAnswer": {
+      "additionalProperties": false,
+      "properties": {
+        "dealbreaker": {
+          "title": "Dealbreaker",
+          "type": "boolean"
+        },
+        "importance": {
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Importance",
+          "type": "integer"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "partner_choices": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Partner Choices",
+          "type": "array"
+        },
+        "partner_mode": {
+          "enum": [
+            "unanswered",
+            "any",
+            "selected",
+            "text",
+            "skipped"
+          ],
+          "title": "Partner Mode",
+          "type": "string"
+        },
+        "partner_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Partner Text"
+        },
+        "question_key": {
+          "title": "Question Key",
+          "type": "string"
+        },
+        "self_choice": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Self Choice"
+        },
+        "self_state": {
+          "enum": [
+            "unanswered",
+            "answered",
+            "skipped"
+          ],
+          "title": "Self State",
+          "type": "string"
+        },
+        "self_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Self Text"
+        }
+      },
+      "required": [
+        "question_key",
+        "self_state",
+        "self_choice",
+        "partner_mode",
+        "partner_choices",
+        "importance",
+        "dealbreaker"
+      ],
+      "title": "ExportAnswer",
+      "type": "object"
+    },
+    "ExportDirection": {
+      "additionalProperties": false,
+      "properties": {
+        "alignment": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Alignment"
+        },
+        "coverage": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Coverage"
+        },
+        "direction": {
+          "enum": [
+            "you_to_candidate",
+            "candidate_to_you"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "evaluated_weight": {
+          "minimum": 0,
+          "title": "Evaluated Weight",
+          "type": "integer"
+        },
+        "matched_weight": {
+          "minimum": 0,
+          "title": "Matched Weight",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "evaluated",
+            "insufficient_data"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "total_weight": {
+          "minimum": 0,
+          "title": "Total Weight",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "direction",
+        "status",
+        "matched_weight",
+        "evaluated_weight",
+        "total_weight",
+        "alignment",
+        "coverage"
+      ],
+      "title": "ExportDirection",
+      "type": "object"
+    },
+    "ManifestRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "data_revision": {
+          "minimum": 1,
+          "title": "Data Revision",
+          "type": "integer"
+        },
+        "export_id": {
+          "format": "uuid",
+          "title": "Export Id",
+          "type": "string"
+        },
+        "format_version": {
+          "const": "compatibility-lab-jsonl-v1",
+          "default": "compatibility-lab-jsonl-v1",
+          "title": "Format Version",
+          "type": "string"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "includes_text": {
+          "title": "Includes Text",
+          "type": "boolean"
+        },
+        "record_count": {
+          "maximum": 2000,
+          "minimum": 0,
+          "title": "Record Count",
+          "type": "integer"
+        },
+        "records_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Records Sha256",
+          "type": "string"
+        },
+        "redaction_policy": {
+          "const": "synthetic-redacted-v1",
+          "default": "synthetic-redacted-v1",
+          "title": "Redaction Policy",
+          "type": "string"
+        },
+        "synthetic_only": {
+          "const": true,
+          "default": true,
+          "title": "Synthetic Only",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "manifest",
+          "default": "manifest",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "export_id",
+        "generated_at",
+        "includes_text",
+        "data_revision",
+        "record_count",
+        "records_sha256"
+      ],
+      "title": "ManifestRecord",
+      "type": "object"
+    },
+    "Option": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label"
+      ],
+      "title": "Option",
+      "type": "object"
+    },
+    "Provenance": {
+      "properties": {
+        "based_on_revision": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Based On Revision"
+        },
+        "example_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Example Id"
+        },
+        "example_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Example Version"
+        },
+        "method": {
+          "enum": [
+            "manual",
+            "example",
+            "manual_edit"
+          ],
+          "title": "Method",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Question": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "life_plans",
+            "daily_life",
+            "communication",
+            "leisure",
+            "personal_space"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "help_text": {
+          "maxLength": 500,
+          "title": "Help Text",
+          "type": "string"
+        },
+        "key": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "choice",
+            "text"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/Option"
+          },
+          "maxItems": 8,
+          "title": "Options",
+          "type": "array"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "category",
+        "kind",
+        "title",
+        "help_text"
+      ],
+      "title": "Question",
+      "type": "object"
+    },
+    "QuestionnaireRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "checksum": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Checksum",
+          "type": "string"
+        },
+        "definition": {
+          "$ref": "#/$defs/Definition"
+        },
+        "type": {
+          "const": "questionnaire",
+          "title": "Type",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "version",
+        "checksum",
+        "definition"
+      ],
+      "title": "QuestionnaireRecord",
+      "type": "object"
+    },
+    "Section": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 300,
+          "title": "Description",
+          "type": "string"
+        },
+        "key": {
+          "enum": [
+            "life_plans",
+            "daily_life",
+            "communication",
+            "leisure",
+            "personal_space"
+          ],
+          "title": "Key",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "description"
+      ],
+      "title": "Section",
+      "type": "object"
+    },
+    "SourceContent": {
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "survey_question": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Survey Question"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "body"
+      ],
+      "title": "SourceContent",
+      "type": "object"
+    },
+    "SourceRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceContent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "current_revision": {
+          "minimum": 1,
+          "title": "Current Revision",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "simulated_comment",
+            "survey"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "ref": {
+          "pattern": "^source-[1-9][0-9]*$",
+          "title": "Ref",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "text_omitted": {
+          "title": "Text Omitted",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "source",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "ref",
+        "kind",
+        "revision",
+        "current_revision",
+        "provenance",
+        "text_omitted"
+      ],
+      "title": "SourceRecord",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "answers": "#/$defs/AnswersRecord",
+      "comparison": "#/$defs/ComparisonRecord",
+      "manifest": "#/$defs/ManifestRecord",
+      "questionnaire": "#/$defs/QuestionnaireRecord",
+      "source": "#/$defs/SourceRecord"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ManifestRecord"
+    },
+    {
+      "$ref": "#/$defs/QuestionnaireRecord"
+    },
+    {
+      "$ref": "#/$defs/SourceRecord"
+    },
+    {
+      "$ref": "#/$defs/AnswersRecord"
+    },
+    {
+      "$ref": "#/$defs/ComparisonRecord"
+    }
+  ]
+}

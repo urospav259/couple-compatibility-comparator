@@ -1,0 +1,35 @@
+name: dating-poc
+services:
+  db:
+    image: postgres:17@sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f
+    environment:
+      POSTGRES_USER: dating
+      POSTGRES_PASSWORD: dating-local-only
+      POSTGRES_DB: dating_poc
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - dating-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dating -d dating_poc"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  db-test:
+    image: postgres:17@sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f
+    profiles: [test]
+    environment:
+      POSTGRES_USER: dating
+      POSTGRES_PASSWORD: dating-test-only
+      POSTGRES_DB: dating_poc_test
+    ports:
+      - "127.0.0.1:55433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dating -d dating_poc_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  dating-db:
