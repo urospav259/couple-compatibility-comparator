@@ -1,125 +1,205 @@
-# Dating POC / Compatibility Lab
+# Compatibility Lab
 
-Portfolio web i Python API za objašnjivo poređenje preferencija sintetičkih odraslih
-profila. Implementirani su ne-AI tokovi P00–P07: demo sesije, privatni profili,
-verzionisani upitnik, obostrano poređenje, izvori sa istorijom, redigovan export i
-brisanje podataka. FastAPI, React/MUI, PostgreSQL/Alembic, generisani ugovori,
-izolovane test baze i CI konfiguracija čine osnovu projekta. Sledeći je P08:
-AI predlozi sa fake providerom i eksplicitnom korisničkom potvrdom.
+An explainable preference-comparison app built with Python, FastAPI, React, and PostgreSQL. A full-stack portfolio project exploring domain modeling, versioned data, API contracts, and privacy-aware application design.
 
-## Lokalno pokretanje
+> **Work in progress.** The core demo flows are implemented, but the project is not finished or production-ready. AI-assisted extraction, evaluation, data analysis, final accessibility QA, and public hosting are still planned. All demo profiles and content represent fictional adults.
 
-Potrebni su Docker Desktop, Node iz `.nvmrc`, pnpm 11.1.3 i
-[uv 0.13.13](https://docs.astral.sh/uv/getting-started/installation/).
-`uv` mora biti na PATH-u (lokalno je instaliran u `~/.local/bin`). Python 3.13.18
-se upravlja preko uv-a i `api/.python-version`, bez zamene sistemskog Pythona.
+## The idea
 
-Iz root-a projekta:
+Compatibility Lab compares what one person explicitly wants with what another person explicitly answers. It evaluates both directions, explains individual findings, and keeps dealbreakers separate from softer preferences and missing information.
+
+The goal is to make a comparison understandable and reproducible. It measures alignment of supplied answers; it does not predict relationship success or produce an overall “compatibility percentage.”
+
+For example, if one profile wants a partner who enjoys hiking, a candidate's hiking answer can satisfy that preference. The reverse direction depends on the candidate's own expectations. An unanswered question stays unknown, and an explicit dealbreaker remains visible regardless of other matches.
+
+## What works today
+
+- **Demo authentication:** two isolated local accounts, server-side cookie sessions, logout and expiry, Argon2 password hashing, CSRF protection, and login rate limits.
+- **Profile editing:** separate self-description and partner preferences, optional fields, explicit refusal to share, validation, and protection against stale updates.
+- **Versioned questionnaire:** 18 questions across five areas, independent self and partner answers, importance weights, dealbreakers, partial saves, and read-only revision history.
+- **Explainable comparisons:** three published synthetic candidates, results in both directions, findings by area, source links, and separate eligibility, alignment, and coverage.
+- **Saved results:** versioned inputs and rules, immutable comparison records, stale-result indicators, and idempotent request handling.
+- **Simulated sources:** comments and short survey responses with revision history, provenance, deduplication, and input limits. These sources currently provide context and do not affect scoring.
+- **Data controls:** redacted JSONL downloads with a schema and checksum, explicit opt-in for fictional text, individual source deletion, questionnaire cleanup, and profile-data deletion.
+- **Responsive web flows:** protected navigation, unsaved-change prompts, conflict recovery, and account-scoped query caching.
+
+A local walkthrough takes you from **sign in → profile → questionnaire → candidate selection → comparison → evidence**, with **Sources** and **My data** available for exploring provenance, exports, and deletion.
+
+## How comparisons work
+
+| Result | Meaning |
+| --- | --- |
+| Eligibility | Whether explicit profile boundaries and dealbreakers permit the comparison: eligible, ineligible, or unknown. |
+| Directional alignment | Weighted matches among the positive-weight choice criteria that can actually be evaluated. Calculated separately for A → B and B → A. |
+| Data coverage | How much of each person's positive-weight criteria can be evaluated from the available answers. |
+| Insufficient data | No evaluable positive-weight criteria; alignment is absent rather than reported as zero or perfect. |
+
+Unanswered, skipped, no preference, withheld, and importance zero have distinct meanings. Free text is stored as context without automatic classification or numeric impact. Questionnaire definitions, scoring rules, and input revisions are versioned so a saved result can be traced to its inputs.
+
+## Engineering approach
+
+The backend is a modular monolith organized around features. HTTP routes handle transport, services own authorization and transactions, and repositories own database access. The comparison engine consists of typed domain functions independent of HTTP and persistence.
+
+```text
+React UI → TanStack Query → Feature API client → HTTP transport
+                                                    ↓
+                                              FastAPI routes
+                                                    ↓
+                                         Authorized use cases
+                                           ↙              ↘
+                                  Domain rules        Repositories
+                                                           ↓
+                                                       PostgreSQL
+```
+
+Some of the engineering problems covered by the implementation:
+
+- **Concurrent edits:** revision checks reject stale writes with a conflict instead of silently overwriting another tab's changes.
+- **Retry safety:** comparison request IDs prevent duplicate results when a response is lost after a successful write.
+- **Authorization over time:** historical snapshots still require current access checks; deleting data or revoking a candidate removes access to dependent results.
+- **Contract consistency:** FastAPI exports OpenAPI, TypeScript types are generated from it, and drift checks cover both API contracts and the JSONL dataset schema.
+- **Browser state isolation:** private query keys include account context, and late responses cannot repopulate another account's cache.
+- **Database integrity:** migrations, constraints, immutable-history triggers, and cascade deletion are tested against PostgreSQL.
+
+### Stack
+
+| Area | Tools |
+| --- | --- |
+| Backend | Python 3.13, FastAPI, Pydantic, SQLAlchemy, Alembic, psycopg |
+| Database | PostgreSQL 17 |
+| Frontend | React 19, TypeScript strict, Vite, MUI, React Router |
+| State and forms | TanStack Query, React Hook Form, Zod |
+| Quality checks | Ruff, mypy, pytest, ESLint, Vitest, Testing Library, Playwright |
+| Tooling | uv, pnpm workspace, Docker Compose, GitHub Actions configuration |
+
+Runtime versions and dependencies are pinned in the repository and lockfiles.
+
+### Repository layout
+
+```text
+api/
+  src/compatibility_lab/   Feature modules and pure comparison rules
+  migrations/             Alembic migrations
+  contracts/              Generated OpenAPI and dataset schema
+  tests/                  Unit and PostgreSQL integration tests
+web/
+  src/                    React application and generated API types
+  e2e/                    Playwright browser scenarios
+analysis/                 Guidelines for the planned analysis phase
+infra/                    Local development and test PostgreSQL services
+scripts/                  Isolated browser-test runner
+docs/                     Product scope, decisions, evidence, and manual QA
+```
+
+Start with the [comparison rules](./api/src/compatibility_lab/compatibility/rules.py), [technical decisions](./docs/TECH_DECISIONS.md), or [Python architecture review](./docs/PYTHON_REVIEW.md) for a closer look at the implementation.
+
+## Run locally
+
+Prerequisites: Docker with Compose, Node **24.19.0** from `.nvmrc`, pnpm **11.1.3**, and uv **0.13.13** on your `PATH`. Python **3.13.18** is selected by `api/.python-version` and managed through uv.
+
+From the repository root:
 
 ```bash
 nvm use
-export PATH="$HOME/.local/bin:$PATH"
 pnpm install --frozen-lockfile
 uv --directory api sync --locked
-# Samo prvi put, ako api/.env još ne postoji:
-cp api/.env.example api/.env
+
+# First setup only: copy this file if api/.env does not already exist.
+cp -n api/.env.example api/.env
+
 pnpm db:up
 pnpm db:migrate
 pnpm db:seed
 pnpm dev:api
 ```
 
-U drugom terminalu, iz istog root-a:
+In a second terminal, from the same root:
 
 ```bash
 nvm use
 pnpm dev:web
 ```
 
-Web: <http://127.0.0.1:5173>. API dokumentacija:
-<http://127.0.0.1:8000/api/docs>. Portovi su strogi: zauzet port prijavljuje grešku,
-ne bira neprimetno drugi. Zaustavi dev proces pre browser testova.
+- Web app: <http://127.0.0.1:5173>
+- Interactive API documentation: <http://127.0.0.1:8000/api/docs>
 
-`infra/compose.yaml` kreira samo dating-poc servise. Razvojni PostgreSQL je na
-`127.0.0.1:55432`, testni na `127.0.0.1:55433`, bez menjanja baza na 5432.
-Primeri lozinki su javni lokalni development fixture-i, ne produkcione tajne.
-Demo nalozi: `maya@example.com` i `noah@example.com`, oba sa javnom lokalnom
-fixture lozinkom `DemoOnly!2026`. Maya ima početni profil, Noah je pri prvom seedu
-prazan. Dugmad na login ekranu popunjavaju kredencijale. Seed ne resetuje izmene.
-Ne koristiti stvarne lične podatke. Detaljno: [demo i ručni QA](./docs/DEMO_AND_QA.md).
+The development database uses port **55432**; the separate disposable test database uses **55433**. The app uses ports **8000** and **5173**; an occupied port causes an error rather than a silent switch.
 
-P04 dodaje aditivnu migraciju `0003_questionnaires`: katalog `core-v1` sa 18 pitanja
-i istoriju odgovora. Za postojeću lokalnu bazu dovoljan je `pnpm db:migrate`;
-reset i novi seed nisu potrebni. Katalog se upisuje migracijom. Posle čuvanja
-profila izaberi **Continue to questionnaire**, ili otvori `/questionnaire`.
-Delimičan upitnik može da se sačuva; tekst još ne prolazi AI obradu ili scoring.
+### Local demo accounts
 
-P05/P06 dodaju `0004_comparisons`: tri objavljena sintetička kandidata (Alex,
-Sam, Taylor) i privatne sačuvane rezultate. Za postojeću bazu: `pnpm db:migrate`;
-reset i novi seed nisu potrebni. Profil → upitnik → **Continue to comparison**,
-ili **Compare** u navigaciji. Rezultat je sačuvan na `/compare/{id}` i označen
-kao zastareo posle izmene ulaza. Nema pristupa tuđim privatnim nalozima niti AI-ja.
+| Account | Email | Password | Initial state |
+| --- | --- | --- | --- |
+| Maya | `maya@example.com` | `DemoOnly!2026` | Partially completed profile |
+| Noah | `noah@example.com` | `DemoOnly!2026` | Empty profile |
 
-P07 dodaje `0005_sources_privacy`: verzionisane izvore i data_revision za bezbedan
-export/purge. Dovoljan je `pnpm db:migrate`, bez resetovanja ili novog seeda.
-**Sources** nudi simulirane komentare, odgovore na kratke ankete i sintetičke primere;
-**My data** nudi JSONL export i potvrđeno brisanje. Izvori još ne utiču na score.
-Podrazumevani export izostavlja slobodan tekst/identitet; uključivanje sintetičkog
-teksta je eksplicitna opcija. Server ne čuva export fajlove. Brisanje profila zadržava
-login nalog, pa prazan tok može ponovo da se prođe.
+These are public local fixture credentials. Login-screen buttons fill them in. Seeding adds missing demo data and preserves existing edits; it does not reset your workspace. Use fictional content only.
 
-## Provere
+For an existing checkout, apply pending migrations with `pnpm db:migrate`. The current schema runs through `0005_sources_privacy`; upgrading does not require a database reset or another seed.
+
+## Verification
 
 ```bash
+# Lint, formatting, types, unit tests, and contract drift
 pnpm check
+
+# Python distributions and frontend production bundle
 pnpm build
+
+# PostgreSQL integration tests
 pnpm db:test:up
 TEST_DATABASE_URL=postgresql+psycopg://dating:dating-test-only@127.0.0.1:55433/dating_poc_test pnpm test:integration
+
+# Browser tests; stop dev API/web processes first
 pnpm --filter @dating-poc/web exec playwright install chromium
 pnpm test:e2e
 ```
 
-`pnpm check` obuhvata Python lint/format/mypy/unit, web lint/TypeScript/unit i
-proveru da OpenAPI i generisani TS tipovi nisu zastareli. `pnpm build` pravi wheel,
-source distribution i produkcioni web bundle. Integracioni test koristi jedinstvenu
-privremenu šemu u izričitoj test bazi, proverava upgrade/model parity/ponovni
-upgrade/downgrade/novi upgrade i čisti samo svoju šemu.
+Integration tests use temporary schemas in the explicit test database. The browser runner creates its own schema, applies migrations and seed data, starts the app, and cleans up that schema afterward. It refuses databases not named `dating_poc_test`. Neither suite uses the developer's configured database.
 
-Browser runner odbija bazu koja se ne zove `dating_poc_test`, kreira posebnu
-privremenu šemu, primenjuje migracije i seed u nju i pokreće sopstvene API/web procese.
-Po završetku briše samo svoju test šemu; razvojne podatke ne menja. Podrazumevano koristi zaseban
-testni kontejner na 55433; CI može da prosledi `TEST_DATABASE_URL`. Testira desktop,
-mobilni viewport i oporavak posle nedostupnosti servisa. Nisu to native/device testovi.
+The latest recorded local verification in the [implementation plan](./docs/IMPLEMENTATION_PLAN.md), dated **December 7, 2026**, reports:
 
-Posle izmene javnih API šema:
+| Suite | Recorded result |
+| --- | --- |
+| Python | 61 unit + 37 PostgreSQL/API tests passed; full suite also passed with warnings treated as errors |
+| Web unit | 25 tests passed |
+| Playwright | 48 tests passed across desktop and mobile viewports |
+| Static checks and contracts | Lint, formatting, type checks, and generated-contract drift checks passed |
+| Build | Python wheel/source distribution and web bundle passed |
+
+These are recorded local results. The GitHub Actions workflow is configured, but a successful hosted run has not yet been recorded. Browser viewport tests do not replace real-device, keyboard-only, or screen-reader QA.
+
+After changing public API schemas:
 
 ```bash
 pnpm contracts:generate
 pnpm contracts:check
 ```
 
-Generisani fajlovi su `api/contracts/openapi.json` i
-`web/src/api/generated/schema.ts`, uz `api/contracts/dataset.schema.json` za JSONL
-record-e; ne uređuju se ručno. Izvoz ne traži živu bazu.
+Generated artifacts are `api/contracts/openapi.json`, `api/contracts/dataset.schema.json`, and `web/src/api/generated/schema.ts`. Do not edit them manually; generation does not require a live database.
 
-## Arhitektura i nastavak
+## Roadmap and limitations
 
-- [AGENTS.md](./AGENTS.md): pravila rada i obavezno čitanje.
-- [Specifikacija](./docs/PRODUCT_SPEC.md): ponašanje, scope i AI koncept.
-- [Tehničke odluke](./docs/TECH_DECISIONS.md): stack, runtime i granice.
-- [Pregled Python arhitekture](./docs/PYTHON_REVIEW.md): nalaz, urađen refactor i konkretan AI handoff.
-- [Plan izrade](./docs/IMPLEMENTATION_PLAN.md): status i dokazi po zadacima.
-- Smernice: [API](./api/AGENTS.md), [web](./web/AGENTS.md),
-  [analiza](./analysis/AGENTS.md).
+**Implemented:** P00–P07, covering the non-AI application flows.
 
-UI → Query hook → domenska API klasa → zajednički HTTP transport → FastAPI.
-API HTTP sloj → use-case → repository → PostgreSQL. Čiste funkcije obostranih pravila su u `compatibility/rules.py`. AI i analitičke zavisnosti nisu deo runtime-a ove osnove.
+**Still planned:**
 
-CI je pripremljen u `.github/workflows/checks.yml`; lokalne ekvivalentne provere
-su izvršene. GitHub workflow još nije pokrenut. Nema deployment-a, Git init-a,
-commita ili promene Trainingator/CMS koda.
+- **P08:** fake-provider extraction, evidence validation, and explicit accept/edit/reject decisions for proposed observations.
+- **P09:** a real provider adapter and evaluation against a synthetic reference dataset, including failure cases, cost, and latency.
+- **P10:** reproducible Python analysis of source and extraction quality.
+- **P11:** remaining portfolio assets, clean-install verification, accessibility review, and hosted CI evidence.
+- **P12:** public read-only demo hosting; an interactive sandbox requires visitor isolation, quotas, and cleanup.
 
-Za novi kontekst: otvoriti ovaj root, pročitati AGENTS i tri docs dokumenta,
-proveriti aktuelni plan i nastaviti sa P08. Korisnik je odobrio postepenu izradu
-ne-AI dela i čest pregled mogućnosti za refactor; posle svake celine upisati
-provere i konkretan sledeći korak. Ne tražiti ponovo dozvolu za već odobreni kod.
+AI extraction is not implemented yet, and no external model is required for the current app. The planned AI flow proposes evidence-backed observations for user review; it must not silently change a profile or override explicit answers.
+
+There is no public deployment, real-user signup, social scraping, chat, payments, or relationship-success prediction. The questionnaire and rules are demonstration logic, not a scientifically validated assessment. Supporting real people and personal data requires a separate privacy, consent, retention, and identity phase.
+
+## Documentation
+
+- [Product specification](./docs/PRODUCT_SPEC.md) — behavior, comparison semantics, scope, and planned AI flow.
+- [Technical decisions](./docs/TECH_DECISIONS.md) — architecture, stack, security boundaries, and tradeoffs.
+- [Implementation plan](./docs/IMPLEMENTATION_PLAN.md) — task status, verification evidence, and open decisions.
+- [Demo and manual QA](./docs/DEMO_AND_QA.md) — local walkthroughs and acceptance scenarios.
+- [Python review](./docs/PYTHON_REVIEW.md) — implementation review and the next-phase handoff.
+- [Contributor instructions](./AGENTS.md) — repository conventions and delivery requirements.
+
+The detailed project documents are currently written in Serbian; this README provides the English portfolio overview.

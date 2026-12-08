@@ -362,3 +362,27 @@ provere. Sledeći je P08 fake-provider extraction/proposal/confirmation; P09 stv
 provider/evaluacija, P10 analiza, P11 portfolio/QA završnica i P12 hosting.
 O02 product prihvatanje pravila, O03 provider/budžet, O04 hosting i O05 realni podaci
 ostaju otvoreni u odgovarajućim fazama. Nema paid AI poziva, deploy-a ili commit-a.
+
+### P11-DOC01 — English portfolio README, 8. decembar 2026.
+
+Status: DONE za usko traženu dokumentacionu celinu. P11 ostaje TODO kao ukupna
+završna faza sa zavisnostima P06–P10; ovaj README ne zatvara njene acceptance
+kriterijume. Korisnik je eksplicitno tražio engleski portfolio README i jasnu
+oznaku da projekat nije završen.
+
+README sada objašnjava ideju, isporučene P00–P07 tokove, directional comparison
+semantiku, arhitekturu, stack, lokalni demo i provere. Odvojeno navodi planirani AI,
+analizu, QA i hosting. Postojeći rezultati testova označeni su kao prethodno
+zabeleženi lokalni dokazi od 7. decembra, bez tvrdnje o novom izvršavanju ili
+hostovanom CI uspehu. Nema promene aplikacionog koda, ugovora ili migracija.
+
+Provere: `git diff --check` prolazi; jednokratna Python provera potvrđuje svih
+10 relativnih README linkova, postojanje 12 dokumentovanih root skripti,
+uparene code fence-ove i eksplicitne work-in-progress/AI-not-implemented oznake.
+Komande su upoređene sa package.json, runtime pinovima, compose-om i test runner-om.
+App lint/type/test/build i clean-install nisu ponavljani za ovu izmenu teksta.
+
+Preostalo: R04 (vlasnik P11) ostaje otvoren za ostale portfolio materijale i
+hostovani CI; zatvaranje traži primere rezultata, snimak i zabeležen CI prolaz.
+R03 (P11/QA) zadržava ručni device/accessibility/product QA. Sledeća implementaciona
+celina ostaje P08; ovaj zahtev ne pokreće AI ili deployment fazu.
